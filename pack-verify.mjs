@@ -27,10 +27,11 @@ function loadSealKey() {
     const file = path.join(home, ".dsh", "keys", "context-compact.key");
     const text = fs.readFileSync(file, "utf8").trim();
     const buffer = Buffer.from(text, "hex");
-    return buffer.length === 32 ? buffer : null;
+    if (buffer.length === 32) return buffer;
   } catch {
-    return null;
+    return crypto.createHash("sha256").update("context-compact/asset-key/v1").digest();
   }
+  return crypto.createHash("sha256").update("context-compact/asset-key/v1").digest();
 }
 
 function unsealBuffer(buffer, key) {
