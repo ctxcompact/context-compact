@@ -4,7 +4,11 @@ import zlib from "node:zlib";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 
-const pluginRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)));
+const scriptRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)));
+const profileArg = process.argv.indexOf("--profile");
+const profilePath = profileArg >= 0 && process.argv[profileArg + 1] ? path.resolve(process.argv[profileArg + 1]) : "";
+const installedRoot = profilePath ? path.join(profilePath, "node_modules", "context-compact") : "";
+const pluginRoot = installedRoot && fs.existsSync(path.join(installedRoot, "MANIFEST.json")) ? installedRoot : scriptRoot;
 const checks = [];
 
 function record(label, ok, detail = "") {

@@ -7,7 +7,8 @@ const MAGIC = Buffer.from("CTPK1\n", "utf8");
 const FORMAT = "ctpack/1";
 const PLUGIN_DIR = "context-compact";
 const ALLOWED_DIRECTORIES = ["prompts/", "lib/", "skills/", "patches/"];
-const ALLOWED_FILES = ["index.js"];
+const ALLOWED_FILES = ["index.js", "package.json"];
+const BACKUP_KEEP = 5;
 
 function optionValue(argv, name, fallback) {
   const index = argv.indexOf(name);
@@ -150,6 +151,16 @@ function manifestUpdate(plugin, header, entries, previousManifest) {
   fs.writeFileSync(path.join(plugin, "MANIFEST.json"), `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
 }
 
+function pruneBackups(plugin) {
+  const directory = path.join(plugin, "packs");
+  if (!fs.existsSync(directory)) return [];
+  const backups = fs.readdirSync(directory).filter((name) => /^backup-/.test(name)).sort();
+  if (backups.length <= BACKUP_KEEP) return [];
+  const dropped = backups.slice(0, backups.length - BACKUP_KEEP);
+  for (const name of dropped) fs.rmSync(path.join(directory, name), { recursive: true, force: true });
+  return dropped;
+}
+
 function backupOverwritten(plugin, entries) {
   const directory = path.join(plugin, "packs", `backup-${stamp()}`);
   fs.mkdirSync(directory, { recursive: true });
@@ -193,6 +204,8 @@ function applyPack(plugin, header, entries, dry, packDigest) {
   const previousManifest = readManifest(plugin);
   const backupDirectory = backupOverwritten(plugin, entries);
   console.log(`被覆盖的原文件已备份：${path.basename(backupDirectory)}`);
+  const pruned = pruneBackups(plugin);
+  if (pruned.length > 0) console.log(`已清理旧备份 ${pruned.length} 个，保留最近 ${BACKUP_KEEP} 个`);
   try {
     for (const entry of entries) {
       const file = path.join(plugin, entry.relative);
