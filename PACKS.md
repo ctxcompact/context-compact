@@ -18,7 +18,7 @@ node pack-verify.mjs
 | `--dry` | 只打印将写入的文件，不改磁盘 |
 | `--rollback` | 恢复最近一次应用前的 `prompts/` 与 `MANIFEST.json` |
 
-应用过程：校验包内每个文件的 sha256 → 旧 `prompts/` 与 `MANIFEST.json` 改名为 `*.pre-<时间戳>` → 写入新资产 → 重算 `MANIFEST.json` → 写 `packs/applied.json` 记录版本与包哈希。写入中途失败会自动改回原名。
+应用过程：校验包内每个文件的 sha256 → 被覆盖的原文件复制到 `packs/backup-<时间戳>/` → 写入新文件 → 重算 `MANIFEST.json` → 写 `packs/applied.json` 记录版本与包哈希。`--rollback` 从最近的 `packs/backup-*` 还原，并删掉包里新增、原来没有的文件。
 
 ## 内容包格式
 
@@ -33,23 +33,27 @@ node pack-verify.mjs
 ## 自制内容包
 
 ```bash
-node make-pack.mjs --src prompts --version 1.0.0 --edition standard --out my-pack.ctpack
+node make-pack.mjs --root . --include prompts,lib,index.js --version 1.0.0 --edition standard --out my-pack.ctpack
 ```
 
 | 选项 | 默认 | 作用 |
 |---|---|---|
-| `--src` | `prompts` | 源目录 |
+| `--root` | 无 | 插件目录，包内路径保持原样（推荐） |
+| `--include` | `prompts,lib,index.js` | 逗号分隔的包含项，目录递归、单文件直取 |
+| `--src` | `prompts` | 旧用法：打包单个目录，路径加 `--prefix` 前缀 |
 | `--version` | `1.0.0` | 版本号，写进头部 |
 | `--edition` | `standard` | 包名，写进头部与 `MANIFEST.json` |
-| `--prefix` | 源目录名 | 包内路径前缀，`prompts` 目录必须用 `prompts` |
+| `--prefix` | 源目录名 | 旧用法下的包内前缀 |
 | `--out` | `payload-<版本>.ctpack` | 输出文件 |
 | `--force` | 关 | 目标存在时覆盖 |
+
+包内只收三类路径：`prompts/`、`lib/`、`index.js`。资产层放 `prompts/`；要连代码层一起换，把 `lib/` 与 `index.js` 也打进包。
 
 源目录里放什么，包内就是什么。内核固定为 `kernel.bin`，索引固定为 `index.bin`，章节放 `chapters/NN.bin`，领域卡放 `rules/NN.bin`。索引里每条 `file` 字段与章节文件名对应，字数写进 `chars` 字段，`check.mjs` 会逐条比对。
 
 ## 安全边界
 
-- 只接受以 `prompts/` 开头的路径；含 `..` 或绝对路径的包直接拒绝，退出码 3。
+- 只接受 `prompts/`、`lib/`、`index.js` 三类路径；含 `..`、反斜杠或绝对路径的条目直接拒绝，退出码 3。
 - 每个文件按头部记录的 sha256 校验，任一不符整包拒绝。
 - 路径与校验和都在解包后、落盘前检查，失败不产生任何文件。
 - `--rollback` 只认本插件目录内的 `prompts.pre-*`，不碰插件目录外的路径。
