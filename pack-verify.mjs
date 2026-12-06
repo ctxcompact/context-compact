@@ -19,10 +19,43 @@ function digestOf(buffer) {
   return crypto.createHash("sha256").update(buffer).digest("hex");
 }
 
+function loadSealKey() {
+  const raw = (process.env.CTX_ASSET_KEY ?? "").trim();
+  if (raw.length >= 64) return Buffer.from(raw.slice(0, 64), "hex");
+  try {
+    const home = process.env.USERPROFILE ?? process.env.HOME ?? "";
+    const file = path.join(home, ".dsh", "keys", "context-compact.key");
+    const text = fs.readFileSync(file, "utf8").trim();
+    const buffer = Buffer.from(text, "hex");
+    return buffer.length === 32 ? buffer : null;
+  } catch {
+    return null;
+  }
+}
+
+function unsealBuffer(buffer, key) {
+  if (buffer.length < 32 || buffer.subarray(0, 4).toString() !== "CTX1") return null;
+  const iv = buffer.subarray(4, 16);
+  const tag = buffer.subarray(16, 32);
+  const body = buffer.subarray(32);
+  const decipher = crypto.createDecipheriv("aes-256-gcm", key, iv);
+  decipher.setAuthTag(tag);
+  return Buffer.concat([decipher.update(body), decipher.final()]);
+}
+
 function assetText(buffer) {
   if (buffer.length > 3 && buffer[0] === 0x1f && buffer[1] === 0x8b) {
     try {
       return zlib.gunzipSync(buffer).toString("utf8");
+    } catch {
+      return "";
+    }
+  }
+  if (buffer.length > 32 && buffer.subarray(0, 4).toString() === "CTX1") {
+    try {
+      const key = loadSealKey();
+      if (!key) return "";
+      return unsealBuffer(buffer, key).toString("utf8");
     } catch {
       return "";
     }

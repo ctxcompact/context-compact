@@ -6,7 +6,7 @@ import crypto from "node:crypto";
 const MAGIC = Buffer.from("CTPK1\n", "utf8");
 const FORMAT = "ctpack/1";
 const PLUGIN_DIR = "context-compact";
-const ALLOWED_DIRECTORIES = ["prompts/", "lib/", "skills/", "patches/"];
+const ALLOWED_DIRECTORIES = ["prompts/", "lib/", "skills/", "patches/", "decoy/"];
 const ALLOWED_FILES = ["index.js", "package.json"];
 const BACKUP_KEEP = 5;
 
