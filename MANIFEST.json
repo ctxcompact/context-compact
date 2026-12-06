@@ -49,7 +49,7 @@
     "lib/library.js": "8faf401d2eda9dbdda92dfd820d86e29590c0f6000a8061d3233e2407c575bb9",
     "lib/prompts.js": "f8b0300ea0f1ac6f09f0a2d401c0323000f9117a189ad803e265bf1b9b2142e2",
     "lib/state.js": "91755a724e267046cbd80abbda9831e439ab341c790a8a6d9984babd8d2da054",
-    "pack-install.mjs": "1f0a746aead8ebeaf3985506ed416813e73670b66f123da2875407487cba625d",
+    "pack-install.mjs": "e67ae5044fe8ffd8b236cda1e18ee281951ef12ca11e52796c462c8b3c4f262f",
     "pack-verify.mjs": "4ff7db68c83867146263a61e60bbe1253cc0efc065ce43d3234e55befdc58817",
     "package.json": "71aaf76d955cb2432f0262f2ada2662afda53b522e00299001580d68f9e3fc5a",
     "prompts/anchor.bin": "517a7c0f08cc20d936e88f78aedbf3945f2d76f053212ea54c7ac3a820bb103c",
