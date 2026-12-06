@@ -55,7 +55,40 @@ function buildPack(source, version, edition, prefix) {
   return { buffer: Buffer.concat([MAGIC, headerLine, body]), header };
 }
 
+function buildPackFromRoot(root, includes, version, edition) {
+  const payload = {};
+  const entries = [];
+  for (const include of includes) {
+    const full = path.join(root, include);
+    if (!fs.existsSync(full)) throw new Error(`包含项不存在：${include}`);
+    const stat = fs.statSync(full);
+    const relatives = stat.isDirectory()
+      ? relativeFiles(full).map((item) => `${include}/${item}`)
+      : [include];
+    for (const relative of relatives) {
+      const buffer = fs.readFileSync(path.join(root, relative));
+      payload[relative] = buffer.toString("base64");
+      entries.push({ path: relative, bytes: buffer.length, sha256: digestOf(buffer) });
+    }
+  }
+  if (entries.length === 0) throw new Error("没有可打包的文件");
+  const header = {
+    format: FORMAT,
+    edition,
+    version,
+    createdAt: new Date().toISOString(),
+    entries,
+  };
+  const body = zlib.gzipSync(Buffer.from(JSON.stringify({ format: FORMAT, payload }), "utf8"), { level: 9 });
+  const headerLine = Buffer.from(`${JSON.stringify(header)}\n`, "utf8");
+  return { buffer: Buffer.concat([MAGIC, headerLine, body]), header };
+}
+
 const argv = process.argv.slice(2);
+const rootArg = optionValue(argv, "--root", "");
+const root = rootArg ? path.resolve(rootArg) : "";
+const includeArg = optionValue(argv, "--include", "prompts,lib,index.js");
+const includes = includeArg.split(",").map((item) => item.trim()).filter(Boolean);
 const sourceArg = optionValue(argv, "--src", "prompts");
 const source = path.resolve(sourceArg);
 const version = optionValue(argv, "--version", "1.0.0");
@@ -64,17 +97,24 @@ const out = path.resolve(optionValue(argv, "--out", `payload-${version}.ctpack`)
 const prefix = optionValue(argv, "--prefix", path.basename(source));
 
 if (hasFlag(argv, "--help") || hasFlag(argv, "-h")) {
-  console.log("用法： node make-pack.mjs --src <目录> --version <版本> --edition <名> --out <文件>");
-  console.log("  --src       打包源目录，默认 ./prompts");
+  console.log("用法： node make-pack.mjs [--root <插件目录> --include <清单>] | [--src <目录>] --version <版本> --out <文件>");
+  console.log("  --root      插件目录，按 --include 取文件，包内路径保持原样（推荐）");
+  console.log("  --include   逗号分隔，默认 prompts,lib,index.js");
+  console.log("  --src       打包单个目录，包内路径加 --prefix 前缀（旧用法）");
   console.log("  --version   版本号，默认 1.0.0");
   console.log("  --edition   内容包名，默认 standard");
   console.log("  --out       输出文件，默认 ./payload-<版本>.ctpack");
-  console.log("  --prefix    包内前缀目录，默认取源目录名（prompts）");
+  console.log("  --prefix    旧用法下包内前缀，默认取源目录名");
   console.log("  --force     目标已存在时覆盖");
   process.exit(0);
 }
 
-if (!fs.existsSync(source)) {
+if (root) {
+  if (!fs.existsSync(root)) {
+    console.error(`插件目录不存在：${root}`);
+    process.exit(2);
+  }
+} else if (!fs.existsSync(source)) {
   console.error(`源目录不存在：${source}`);
   process.exit(2);
 }
@@ -87,7 +127,7 @@ if (fs.existsSync(out) && !hasFlag(argv, "--force")) {
 
 let built;
 try {
-  built = buildPack(source, version, edition, prefix);
+  built = root ? buildPackFromRoot(root, includes, version, edition) : buildPack(source, version, edition, prefix);
 } catch (error) {
   console.error(`打包失败：${error.message}`);
   process.exit(3);

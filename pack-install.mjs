@@ -5,8 +5,9 @@ import crypto from "node:crypto";
 
 const MAGIC = Buffer.from("CTPK1\n", "utf8");
 const FORMAT = "ctpack/1";
-const PLUGIN_ID = "context-compact";
 const PLUGIN_DIR = "context-compact";
+const ALLOWED_DIRECTORIES = ["prompts/", "lib/"];
+const ALLOWED_FILES = ["index.js"];
 
 function optionValue(argv, name, fallback) {
   const index = argv.indexOf(name);
@@ -43,14 +44,14 @@ function readPackFile(file) {
   }
   const newlineIndex = buffer.indexOf(0x0a, MAGIC.length);
   if (newlineIndex < 0) throw new Error("内容包头部不完整");
-  const headerText = buffer.subarray(MAGIC.length, newlineIndex).toString("utf8");
   let header;
   try {
-    header = JSON.parse(headerText);
+    header = JSON.parse(buffer.subarray(MAGIC.length, newlineIndex).toString("utf8"));
   } catch {
     throw new Error("内容包头部不是 JSON");
   }
   if (header.format !== FORMAT) throw new Error(`内容包格式不支持：${header.format}`);
+  if (!Array.isArray(header.entries)) throw new Error("内容包头部缺 entries");
   let body;
   try {
     body = JSON.parse(zlib.gunzipSync(buffer.subarray(newlineIndex + 1)).toString("utf8"));
@@ -61,30 +62,35 @@ function readPackFile(file) {
   return { header, body, digest: digestOf(buffer) };
 }
 
-function safeRelative(relative) {
+function allowedRelative(relative) {
   if (typeof relative !== "string" || !relative) return false;
   if (path.isAbsolute(relative)) return false;
-  if (!relative.startsWith("prompts/")) return false;
-  if (relative.split("/").some((segment) => segment === ".." || segment === "")) return false;
-  return true;
+  const segments = relative.split("/");
+  if (segments.some((segment) => segment === "" || segment === "." || segment === "..")) return false;
+  if (relative.includes("\\")) return false;
+  if (ALLOWED_FILES.includes(relative)) return true;
+  return ALLOWED_DIRECTORIES.some((prefix) => relative.startsWith(prefix));
 }
 
 function materialize(header, body) {
   const entries = [];
   const problems = [];
   for (const record of header.entries) {
+    if (!record || typeof record.path !== "string") {
+      problems.push("头部有条目缺 path");
+      continue;
+    }
+    if (!allowedRelative(record.path)) {
+      problems.push(`${record.path} 不在允许范围（只收 prompts/、lib/、index.js）`);
+      continue;
+    }
     const encoded = body.payload[record.path];
     if (typeof encoded !== "string") {
       problems.push(`${record.path} 缺内容`);
       continue;
     }
-    if (!safeRelative(record.path)) {
-      problems.push(`${record.path} 路径越界`);
-      continue;
-    }
     const buffer = Buffer.from(encoded, "base64");
-    const actual = digestOf(buffer);
-    if (actual !== record.sha256) {
+    if (digestOf(buffer) !== record.sha256) {
       problems.push(`${record.path} 校验和不符`);
       continue;
     }
@@ -115,7 +121,6 @@ function readManifest(plugin) {
 }
 
 function manifestUpdate(plugin, header, entries, previousManifest) {
-  const file = path.join(plugin, "MANIFEST.json");
   const manifest = { ...previousManifest };
   manifest.sha256 = manifest.sha256 && typeof manifest.sha256 === "object" ? { ...manifest.sha256 } : {};
   for (const entry of entries) manifest.sha256[entry.relative] = digestOf(entry.buffer);
@@ -129,9 +134,8 @@ function manifestUpdate(plugin, header, entries, previousManifest) {
   }
   const indexEntry = entries.find((entry) => entry.relative === "prompts/index.bin");
   if (indexEntry) {
-    const text = assetText(indexEntry.buffer);
     try {
-      const parsed = JSON.parse(text);
+      const parsed = JSON.parse(assetText(indexEntry.buffer));
       if (Array.isArray(parsed)) manifest.indexEntries = parsed.length;
     } catch {
       manifest.indexEntries = undefined;
@@ -141,10 +145,30 @@ function manifestUpdate(plugin, header, entries, previousManifest) {
   if (chapterCount > 0) manifest.chapters = chapterCount;
   const ruleCount = entries.filter((entry) => entry.relative.startsWith("prompts/rules/")).length;
   if (ruleCount > 0) manifest.rules = ruleCount;
-  fs.writeFileSync(file, `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
+  const codeCount = entries.filter((entry) => entry.relative.startsWith("lib/") || entry.relative === "index.js").length;
+  if (codeCount > 0) manifest.codeFiles = codeCount;
+  fs.writeFileSync(path.join(plugin, "MANIFEST.json"), `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
 }
 
-function writeApplied(plugin, header, digest) {
+function backupOverwritten(plugin, entries) {
+  const directory = path.join(plugin, "packs", `backup-${stamp()}`);
+  fs.mkdirSync(directory, { recursive: true });
+  const saved = [];
+  for (const entry of entries) {
+    const source = path.join(plugin, entry.relative);
+    if (!fs.existsSync(source)) continue;
+    const target = path.join(directory, entry.relative);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.copyFileSync(source, target);
+    saved.push(entry.relative);
+  }
+  const manifest = path.join(plugin, "MANIFEST.json");
+  if (fs.existsSync(manifest)) fs.copyFileSync(manifest, path.join(directory, "MANIFEST.json"));
+  fs.writeFileSync(path.join(directory, "saved.json"), `${JSON.stringify({ at: new Date().toISOString(), files: saved }, null, 2)}\n`, "utf8");
+  return directory;
+}
+
+function writeApplied(plugin, header, digest, entries) {
   const directory = path.join(plugin, "packs");
   fs.mkdirSync(directory, { recursive: true });
   const record = {
@@ -153,22 +177,9 @@ function writeApplied(plugin, header, digest) {
     builtAt: header.createdAt,
     appliedAt: new Date().toISOString(),
     packSha256: digest,
-    entries: header.entries.map((entry) => entry.path),
+    entries: entries.map((entry) => entry.relative),
   };
   fs.writeFileSync(path.join(directory, "applied.json"), `${JSON.stringify(record, null, 2)}\n`, "utf8");
-  return record;
-}
-
-function backupPrompts(plugin) {
-  const prompts = path.join(plugin, "prompts");
-  if (!fs.existsSync(prompts)) return null;
-  const backupStamp = stamp();
-  const backup = path.join(plugin, `prompts.pre-${backupStamp}`);
-  fs.renameSync(prompts, backup);
-  const manifest = path.join(plugin, "MANIFEST.json");
-  const manifestBackup = path.join(plugin, `MANIFEST.pre-${backupStamp}.json`);
-  if (fs.existsSync(manifest)) fs.renameSync(manifest, manifestBackup);
-  return { backup, manifestBackup };
 }
 
 function applyPack(plugin, header, entries, dry, packDigest) {
@@ -180,25 +191,21 @@ function applyPack(plugin, header, entries, dry, packDigest) {
     return 0;
   }
   const previousManifest = readManifest(plugin);
-  const saved = backupPrompts(plugin);
-  if (saved) console.log(`旧内容已改名保留：${path.basename(saved.backup)}`);
-  const prompts = path.join(plugin, "prompts");
+  const backupDirectory = backupOverwritten(plugin, entries);
+  console.log(`被覆盖的原文件已备份：${path.basename(backupDirectory)}`);
   try {
-    fs.mkdirSync(prompts, { recursive: true });
     for (const entry of entries) {
       const file = path.join(plugin, entry.relative);
       fs.mkdirSync(path.dirname(file), { recursive: true });
       fs.writeFileSync(file, entry.buffer);
     }
   } catch (error) {
-    fs.rmSync(prompts, { recursive: true, force: true });
-    if (saved && fs.existsSync(saved.backup)) fs.renameSync(saved.backup, prompts);
-    if (saved && fs.existsSync(saved.manifestBackup)) fs.renameSync(saved.manifestBackup, path.join(plugin, "MANIFEST.json"));
-    console.error(`写入失败，已回滚：${error.message}`);
+    console.error(`写入失败：${error.message}`);
+    console.error(`原文件仍在 ${backupDirectory}`);
     return 5;
   }
   manifestUpdate(plugin, header, entries, previousManifest);
-  writeApplied(plugin, header, packDigest);
+  writeApplied(plugin, header, packDigest, entries);
   console.log("内容包已应用");
   console.log(`自检：node ${path.join(plugin, "pack-verify.mjs")}`);
   console.log("重启 DSH 生效");
@@ -211,26 +218,55 @@ function rollback(argv) {
     console.error(`插件未安装：${plugin}`);
     return 2;
   }
-  const backups = fs
-    .readdirSync(plugin)
-    .filter((name) => /^prompts\.pre-/.test(name))
-    .sort();
+  const packsDirectory = path.join(plugin, "packs");
+  const backups = fs.existsSync(packsDirectory)
+    ? fs.readdirSync(packsDirectory).filter((name) => /^backup-/.test(name)).sort()
+    : [];
   if (backups.length === 0) {
     console.error("没有可回滚的备份");
     return 2;
   }
-  const newest = path.join(plugin, backups[backups.length - 1]);
-  const prompts = path.join(plugin, "prompts");
+  const newest = backups[backups.length - 1];
+  const backupDirectory = path.join(packsDirectory, newest);
   if (hasFlag(argv, "--dry")) {
-    console.log(`将用 ${backups[backups.length - 1]} 覆盖 ${path.join(plugin, "prompts")}`);
+    console.log(`将用 ${newest} 恢复被覆盖的文件`);
     return 0;
   }
-  if (fs.existsSync(prompts)) fs.rmSync(prompts, { recursive: true, force: true });
-  fs.renameSync(newest, prompts);
-  const backupStamp = backups[backups.length - 1].replace(/^prompts\.pre-/, "");
-  const manifestBackup = path.join(plugin, `MANIFEST.pre-${backupStamp}.json`);
-  if (fs.existsSync(manifestBackup)) fs.renameSync(manifestBackup, path.join(plugin, "MANIFEST.json"));
-  console.log(`已回滚到 ${backups[backups.length - 1]}`);
+  let saved = { files: [] };
+  try {
+    saved = JSON.parse(fs.readFileSync(path.join(backupDirectory, "saved.json"), "utf8"));
+  } catch {
+    saved = { files: [] };
+  }
+  let applied = { entries: [] };
+  const appliedFile = path.join(packsDirectory, "applied.json");
+  if (fs.existsSync(appliedFile)) {
+    try {
+      applied = JSON.parse(fs.readFileSync(appliedFile, "utf8"));
+    } catch {
+      applied = { entries: [] };
+    }
+  }
+  let removed = 0;
+  for (const relative of applied.entries ?? []) {
+    if (saved.files.includes(relative)) continue;
+    const file = path.join(plugin, relative);
+    if (fs.existsSync(file)) {
+      fs.rmSync(file, { force: true });
+      removed += 1;
+    }
+  }
+  for (const relative of saved.files) {
+    const source = path.join(backupDirectory, relative);
+    const target = path.join(plugin, relative);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.copyFileSync(source, target);
+  }
+  const manifestBackup = path.join(backupDirectory, "MANIFEST.json");
+  if (fs.existsSync(manifestBackup)) fs.copyFileSync(manifestBackup, path.join(plugin, "MANIFEST.json"));
+  fs.rmSync(appliedFile, { force: true });
+  fs.rmSync(backupDirectory, { recursive: true, force: true });
+  console.log(`已回滚：恢复 ${saved.files.length} 个文件，删除 ${removed} 个新增文件`);
   console.log("重启 DSH 生效");
   return 0;
 }
@@ -244,7 +280,7 @@ if (hasFlag(argv, "--help") || hasFlag(argv, "-h")) {
   console.log("  --pack      内容包文件，必填（--rollback 时不用）");
   console.log("  --profile   DSH profile 目录，默认 %USERPROFILE%\\.dsh\\profiles\\desktop");
   console.log("  --dry       只打印将写入的文件，不改磁盘");
-  console.log("  --rollback  恢复最近一次安装前的 prompts 目录");
+  console.log("  --rollback  恢复最近一次应用前的文件");
   process.exit(0);
 }
 
@@ -267,7 +303,7 @@ if (!fs.existsSync(packFile)) {
 const plugin = pluginPath(argv);
 if (!fs.existsSync(plugin)) {
   console.error(`插件未安装：${plugin}`);
-  console.error(`先装 ${PLUGIN_ID}，或用 --profile 指定正确的 profile 目录。`);
+  console.error("先装 context-compact，或用 --profile 指定正确的 profile 目录。");
   process.exit(2);
 }
 
