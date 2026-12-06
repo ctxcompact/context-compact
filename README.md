@@ -25,17 +25,6 @@ node install.mjs --profile "%USERPROFILE%\.dsh\profiles\desktop"
 
 装完重启 DSH。安装会一并复制 `MANIFEST.json`，并对复制结果做 sha256 比对；七项功能自检要另跑 `node check.mjs`。`--dry` 只用 `accessSync` 检查写权限，不落任何文件。
 
-## 内容包（可选）
-
-提示词资产放在 `prompts/`，换一套资产不用重装插件：
-
-```bash
-node pack-install.mjs --pack <文件.ctpack> --profile "%USERPROFILE%\.dsh\profiles\desktop"
-node pack-verify.mjs
-```
-
-`--rollback` 恢复应用前的资产。默认包是两份章节段（delivery-long、code-handoff），不装内容包也能用。格式与自制方法见 `PACKS.md`。
-
 ## 用法
 
 | 命令 | 作用 |
