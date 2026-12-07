@@ -1,6 +1,6 @@
 {
   "kind": "context-pack",
-  "version": "1.9.1",
+  "version": "1.9.2",
   "entries": [
     "delivery-long",
     "code-handoff"
@@ -51,7 +51,7 @@
     "lib/state.js": "91755a724e267046cbd80abbda9831e439ab341c790a8a6d9984babd8d2da054",
     "pack-install.mjs": "532a8d841fa1bf5a9dd5643ed13fb9e51bbcb03f5318d2e061ef21fe800957be",
     "pack-verify.mjs": "0c6f9788c3f9ae68f55021f745b590cfa010c316061e4e1007fbf7b559542458",
-    "package.json": "4a5a98b47869f30a6c0519c66ff32bcc010ef329199a5cabaf05cd06b817f96e",
+    "package.json": "4bcf72194aa04923bb05f3eed7db562dfcde16b41dd1c64514938c199d2234ff",
     "prompts/anchor.bin": "517a7c0f08cc20d936e88f78aedbf3945f2d76f053212ea54c7ac3a820bb103c",
     "prompts/catalog.bin": "4dbbb9ba89542a9b0c879dcc6453c74130028852bcfb196ffd1c76b860b8bae2",
     "prompts/chapters/01.bin": "94855755df23d33d597356c130e20381070a6eda0672306e310f191fe00b6780",

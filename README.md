@@ -2,8 +2,6 @@
 
 DSH 插件。按话题投递章节段，每轮只注入一份短内核，降低长会话的上下文占用。
 
-手机版（离线可用）：https://ctxcompact.github.io/context-compact/mobile/
-
 ## 装完的效果
 
 | 层 | 内容 | 字数 |
