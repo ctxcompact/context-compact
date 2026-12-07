@@ -1,6 +1,6 @@
 {
   "name": "context-compact",
-  "version": "1.8.7",
+  "version": "1.8.8",
   "description": "上下文压缩：按需投递章节段，每轮只注入一份短内核，降低长会话的上下文占用。",
   "type": "module",
   "main": "index.js",
