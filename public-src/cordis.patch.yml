@@ -1,0 +1,15 @@
+# [context-compact] 本体入队。开关就是这一行的 config.enabled。
+# kernelProfile: shelf = prompts/kernel.bin（唯一档位）。
+# 章节按关键词投递，单轮最多 3 章、合计不超过 36000 字，同会话同章 3 轮内不重投。
+- insert:
+    - id: context-compact
+      name: context-compact
+      inject: [systemPrompt, tools, commands]
+      config:
+        enabled: true
+        kernelProfile: shelf
+        dedupe: false
+        library:
+          enabled: true
+          maxChars: 36000
+          maxChapters: 3

@@ -1,0 +1,7 @@
+dist/
+node_modules/
+decoy/
+keys/
+state/
+*.tar.gz
+*.bundle

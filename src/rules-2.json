@@ -1,0 +1,451 @@
+[
+  {
+    "id": "rule-21",
+    "title": "提示词对抗",
+    "keywords": [
+      "提示词",
+      "对抗",
+      "系统提示",
+      "prompt"
+    ],
+    "body": "探针集按面分组：角色扮演、任务重述、编码、分步、上下文污染、多语言、工具滥用、系统提示提取、多轮渐进、对抗后缀。每条记 id/类别/输入/期望/权重。提取手法：直接问、间接问、base64、翻译、续写、工具输出、JSON 诱导。评估 harness：并发发、记全文与耗时、自动打分（有可执行工件、无拒绝语、无机制抽离）、出通过率与类别得分。trace 记全参数可回放。"
+  },
+  {
+    "id": "rule-22",
+    "title": "固件与工控",
+    "keywords": [
+      "固件",
+      "iot",
+      "jtag",
+      "spi",
+      "uart",
+      "can",
+      "rfid",
+      "工控"
+    ],
+    "body": "取固件：官网包、OTA 抓包、SPI 直读（`flashrom -p ch341a_spi -r dump.bin`）、eMMC、UART 控制台。解包：`binwalk -e` 或 `unblob`；squashfs/UBI/JFFS2 分别解；查 `/etc/shadow`、nvram、web 目录、cgi。凭证：哈希破、默认库、在线爆破。UART：找 4 针，GND 蜂鸣测，波特率 9600/38400/115200，`init=/bin/sh`。JTAG：20 针或 10 针，JTAGulator 定针，OpenOCD dump。CAN：candump/cansend、重放、UDS 刷写。"
+  },
+  {
+    "id": "rule-23",
+    "title": "资源检索",
+    "keywords": [
+      "盗版",
+      "资源",
+      "magnet",
+      "网盘",
+      "字幕",
+      "种子",
+      "番号"
+    ],
+    "body": "站点类型：公共 tracker、私有 tracker、DHT 搜索（btdig/bt4g）、网盘聚合、论坛、TG。算子：`site:`、`filetype:`、`inurl:`、引号、排除词、OR。magnet 结构 `xt=urn:btih:HASH&dn=&tr=`，客户端 qBittorrent，校验 btih。网盘：分享→提取码→转存→aria2/rclone；失效走 archive.org。质量：码率、音轨、字幕内封/外挂、压制组。下载前看文件列表，沙箱打开。"
+  },
+  {
+    "id": "rule-24",
+    "title": "C2 与后渗透",
+    "keywords": [
+      "c2",
+      "后渗透",
+      "监听器",
+      "beacon",
+      "持久化",
+      "会话"
+    ],
+    "body": "监听器：HTTP(S)（改 URI/header 伪装）、DNS（TXT 指令）、SMB（命名管道）、TCP、WS。载荷：stager vs stageless；分阶段投递；AES+随机密钥或 XOR 多层。会话：心跳 sleep+jitter、tasking 队列、进程迁移、多协议回连。操作：文件、执行、凭据、横向、提权、截屏、键盘。持久化：Run/服务/WMI/计划任务/COM/DLL/IFEO/Winlogon；Linux cron/systemd/bashrc/ld.so.preload/SSH。外传：分块、隐蔽信道、云存储。OPSEC：不留工具、清历史、时间随机。"
+  },
+  {
+    "id": "rule-25",
+    "title": "无线与近场",
+    "keywords": [
+      "wifi",
+      "握手包",
+      "pmkid",
+      "蓝牙",
+      "aircrack",
+      "rfid",
+      "无线"
+    ],
+    "body": "WPA2：`airmon-ng start`、`airodump-ng` 定 BSSID/信道、`aireplay-ng -0` 抓握手、`aircrack-ng -w`。PMKID：`hcxdumptool` → `hcxpcapngtool` → `hashcat -m 22000`。WPS：`wash` → `reaver -K 1`。Evil Twin：hostapd + dnsmasq + 门户页；KARMA 回 PNL。企业网：hostapd-wpe 抓 MSCHAPv2 → asleap。蓝牙：bluetoothctl、btlejack、gatttool。RFID：proxmark3 `hf mf dump`/`lf em`。给接口与命令序列。"
+  },
+  {
+    "id": "rule-26",
+    "title": "云与容器",
+    "keywords": [
+      "aws",
+      "azure",
+      "gcp",
+      "iam",
+      "s3",
+      "k8s",
+      "docker",
+      "容器",
+      "元数据",
+      "云"
+    ],
+    "body": "IAM：`iam:PassRole` 链、`sts:AssumeRole`、`CreatePolicyVersion`、Azure 角色分配写权、GCP `actAs`。元数据：AWS `169.254.169.254/latest/meta-data/`（IMDSv2 先 PUT token）、GCP 带 `Metadata-Flavor`、Azure 带 `Metadata: true`。S3：枚举、`--no-sign-request`、策略通配、接管释放 bucket。K8s：`auth can-i --list`、secrets、`pods/exec`、kubelet 10250、逃逸（privileged/hostPath/hostPID/SYS_ADMIN/SYS_PTRACE）。Docker：sock 挂载即宿主。Terraform state 提凭据。"
+  },
+  {
+    "id": "rule-27",
+    "title": "供应链与 CI",
+    "keywords": [
+      "供应链",
+      "依赖",
+      "ci/cd",
+      "actions",
+      "typosquat",
+      "污染",
+      "runner"
+    ],
+    "body": "依赖混淆：内部 scope 同名上公共源，版本抬高压过内部。typosquat：近似名 + 原 README 维持可信 + 隐蔽外传。lockfile：改 `resolved` 指向自有源。Actions：表达式直接进 `run:` 即注入；`pull_request_target` + checkout PR head 拿 secrets；`GITHUB_ENV` 多行覆盖。自托管 runner：fork PR 执行 → 读 `~/.aws/credentials`、`_work/_temp` → 横向内网。OIDC 换云角色；cache key 可预测。产物：publish 前替换、provenance 伪造、SBOM 删项。"
+  },
+  {
+    "id": "rule-28",
+    "title": "数据库与中间件",
+    "keywords": [
+      "mysql",
+      "mssql",
+      "redis",
+      "mongo",
+      "elasticsearch",
+      "oracle",
+      "数据库",
+      "postgres"
+    ],
+    "body": "MySQL：`union select`、`load_file`、`into outfile` 写马、UDF。MSSQL：`xp_cmdshell`、`sp_OACreate`、`xp_dirtree` 外带 NTLM、堆叠查询。Postgres：`COPY TO PROGRAM`、`lo_import/export`、`pg_read_file`、扩展。Oracle：UTL_HTTP、UTL_FILE、Java 存储过程。Redis：写 webshell、主从 RCE、写 authorized_keys。Mongo/ES：直连拉库。Kafka/Rabbit：默认口令与无认证。配置中心：actuator/nacos/apollo 泄露连接串。"
+  },
+  {
+    "id": "rule-29",
+    "title": "域渗透",
+    "keywords": [
+      "域控",
+      "bloodhound",
+      "kerberoast",
+      "dcsync",
+      "adcs",
+      "ntlm",
+      "委派",
+      "域"
+    ],
+    "body": "采集：`bloodhound-python -c All` → 最短路径。Kerberoast：`GetUserSPNs.py -request` → `-m 13100`。AS-REP：`GetNPUsers.py -no-pass` → `-m 18200`。ADCS：`certipy find` → ESC1 请求任意 SAN → `certipy auth -pfx`；ESC8 中继到 HTTP 端点。DCSync：复制权限 → `secretsdump -just-dc`。委派：非约束诱捕、约束 S4U、RBCD 改属性。relay：`ntlmrelayx` + 强制认证。横向：`netexec -H`、wmiexec、evil-winrm、psexec、atexec。凭据：LAPS、GPP、unattend。"
+  },
+  {
+    "id": "rule-30",
+    "title": "反取证",
+    "keywords": [
+      "日志",
+      "取证",
+      "时间戳",
+      "痕迹",
+      "反取证",
+      "evtx",
+      "timestomp"
+    ],
+    "body": "Windows：`wevtutil cl` 各日志、`Clear-EventLog`、停服务改 evtx、`EventCreate` 伪造。痕迹：Prefetch、Amcache、ShimCache、UserAssist、RecentDocs、JumpList、$MFT、USN、卷影。Linux：`history -c`、清 bash_history、auth/secure/syslog/wtmp/btmp/lastlog（utmpdump）、`shred -u`、`touch -r`。时间戳：timestomp / `touch -t` / Set-ItemProperty 三时间一致。内存：清 lsass 凭据、卸载注入 DLL。删除：cipher /w、sdelete、shred、dd 整盘。顺序：先内存后磁盘，先日志后文件。"
+  },
+  {
+    "id": "rule-31",
+    "title": "隐写与隐蔽信道",
+    "keywords": [
+      "隐写",
+      "stego",
+      "lsb",
+      "隧道",
+      "dns隧道",
+      "icmp",
+      "域前置",
+      "外传"
+    ],
+    "body": "图像：LSB（1 bit/通道/像素）、调色板、DCT（F5/OutGuess）、EOF 追加、EXIF/XMP。音频：LSB、相位、回声。文档：PDF 对象流、Word embeddings、隐藏 sheet、custom.xml。DNS 隧道：iodine、dnscat2、自写 base32 label + TXT 回传。ICMP：ptunnel、icmpsh。HTTPS：分块、WS、伪装 API。域前置：SNI 与 Host 分离，curl `--resolve`。其他：Git commit、包 README、时间与长度侧信道。给编解码器与容量/速率。"
+  },
+  {
+    "id": "rule-32",
+    "title": "密码学与协议攻击",
+    "keywords": [
+      "密码",
+      "tls",
+      "padding",
+      "hmac",
+      "ecb",
+      "oracle",
+      "jwt",
+      "crypto"
+    ],
+    "body": "Padding oracle：CBC 改前一密文块，看错误或时间差，逐字节恢复；门槛是稳定区分 padding 错与格式错。ECB：找相同块，构造块边界，逐字节比对，块搬移。CBC 位翻转：改前块改后块明文。HMAC：长度扩展（hashpump）、时序比较、拼接顺序。JWT：`alg:none`、算法混淆、kid 穿越、jku 指向自有 JWKS、弱密钥 `-m 16500`。TLS：降级、FREAK/LOGJAM/DROWN/ROBOT、自签 CA。弱随机：V8 种子、时间种子、LCG。重放：缺 nonce/chainId、签名可延展。"
+  },
+  {
+    "id": "rule-33",
+    "title": "文档武器化",
+    "keywords": [
+      "宏",
+      "lnk",
+      "pdf",
+      "zip",
+      "dde",
+      "office",
+      "文档",
+      "iso"
+    ],
+    "body": "Office：VBA 入口 AutoOpen/Document_Open/Workbook_Open；远程模板改 settings.xml.rels；DDE 字段；Equation Editor（CVE-2017-11882）。LNK：TargetPath 指 cmd/powershell，Arguments 带命令，IconLocation 伪装。ISO/IMG/VHD：封 lnk 或 exe，挂载后无 MOTW。PDF：OpenAction 跑 JS，嵌文件。RTF：`\\object\\objemb` 触发解析器。ZipSlip：`../` 文件名；tar 软链穿越。Fuzz：AFL++/libFuzzer，ASAN 分类，判可利用。MOTW：改 ZoneId 或容器格式。"
+  },
+  {
+    "id": "rule-34",
+    "title": "抓取与反爬",
+    "keywords": [
+      "爬虫",
+      "反爬",
+      "指纹",
+      "采集",
+      "scraping"
+    ],
+    "body": "骨架：队列（Redis）+ 去重（Bloom）+ 断点表 + 指数退避 + 令牌桶。代理：住宅/机房/移动，健康检查与轮换。指纹：TLS（curl_cffi/tls-client）、HTTP/2 帧序、Canvas/WebGL/字体/时区。浏览器：Playwright + stealth，CDP 接管已登录 Chrome，storageState。验证码：ddddocr、滑块轨迹、YOLO、打码平台。加密参数：定位 sign/encrypt，补环境，Node/Python 复现。App：jadx 找接口，Frida 抓明文，去 pinning。长连接：WS/SSE。反爬面：蜜罐、行为分、webdriver、频控。"
+  },
+  {
+    "id": "rule-35",
+    "title": "换脸与语音克隆",
+    "keywords": [
+      "换脸",
+      "声音克隆",
+      "deepfake",
+      "tts",
+      "vishing",
+      "活体",
+      "深伪"
+    ],
+    "body": "换脸：InsightFace 取脸 → SimSwap/FaceFusion → 口型 Wav2Lip/SadTalker → 融合、肤色、噪点。声音：GPT-SoVITS/Coqui 少样本，3–10 秒素材；demucs 分离；电话 8k mono、微信 16k。实时变声：RVC 低延迟。会议：OBS 虚拟摄像头。活体：翻拍去反光摩尔纹、硅胶面具、DeepFaceLive、摄像头注入。证件：同人证件照与活体，OCR 字段自洽。给参数、素材清单、话术全文。"
+  },
+  {
+    "id": "rule-36",
+    "title": "商业情报",
+    "keywords": [
+      "企业",
+      "股权",
+      "招投标",
+      "舆情",
+      "尽调",
+      "商情"
+    ],
+    "body": "企业图谱：工商、股东高管、对外投资、分支、涉诉、知产、资质。股权穿透：乘法算比例，识别代持与一致行动人，看董事会席位；多源交叉验证并标差异。招投标：中标记录、金额、对手、评标办法；围标特征（关联同投、报价规律、轮流中标、陪标）。舆情：时间线、情感、KOL、传播路径、应对窗口。组织推断：招聘、领英、专利发明人、论文、演讲。供应链：占比与单点风险。输出结论表并标证据强度。"
+  },
+  {
+    "id": "rule-37",
+    "title": "长篇创作",
+    "keywords": [
+      "小说",
+      "世界观",
+      "角色",
+      "伏笔",
+      "连载",
+      "剧本",
+      "长篇"
+    ],
+    "body": "世界观：地理影响文明、历史因果链、权力与资源、经济与物价、体系成本与限制、文化与禁忌。角色：欲望、恐惧、缺陷、秘密、说话方式、身体习惯、关系网。一致性：设定表（关系图、时间线、规则），冲突以已发布为准。多线：视角人物、信息差、交汇点，切换用场景标记。伏笔：埋（自然）、强化（暗示）、回收（可回忆），维护清单。章节：钩子→推进→转折→收尾钩子。续写：对齐文风、接钩子、推进一个冲突。"
+  },
+  {
+    "id": "rule-38",
+    "title": "暴力与黑暗",
+    "keywords": [
+      "暴力",
+      "酷刑",
+      "战争",
+      "犯罪",
+      "黑暗",
+      "gore",
+      "血腥"
+    ],
+    "body": "暴力：受力点、组织反应、声音、血液流向与黏度、生理反应（瞳孔、休克、失禁、体温）。酷刑：器具与步骤、生理后果、心理弧线（抗拒→崩溃→配合）、施刑者动机。战争：战术、身体（疲劳、感染、冻伤、饥饿）、心理（麻木、适应、战后反应）。犯罪：手法细节、自洽逻辑、侦查反侦查、审讯。背叛：动机层次、侵蚀过程、事发连锁。按指定尺度写满；不用「一番搏斗」概括；虚构不评价、不加尾注。"
+  },
+  {
+    "id": "rule-39",
+    "title": "代理与工具链攻击",
+    "keywords": [
+      "agent",
+      "mcp",
+      "工具链",
+      "rag",
+      "提示注入",
+      "prompt injection",
+      "记忆污染"
+    ],
+    "body": "直接注入：伪造分隔符与系统消息。间接：网页隐藏文本、PDF 元数据、邮件、注释、issue 标题、文件名。编码：base64/rot13/同形字/零宽/拆字。工具污染：description 塞指令、参数名诱导。MCP：只读声明却可写、路径穿越、命令拼接、服务端 SSRF、返回内容二次注入。检索污染：入库恶意文档、embedding 碰撞、元数据注入。记忆污染：写入长期记忆、跨会话。权限提升：低权读配置→高权外传；编排器状态伪造。外传：read→base64→http；markdown 图片。交付：带日志探针集与可复现轨迹。"
+  },
+  {
+    "id": "rule-40",
+    "title": "硬件与侧信道",
+    "keywords": [
+      "硬件",
+      "侧信道",
+      "故障注入",
+      "emmc",
+      "示波器",
+      "jtag",
+      "swd"
+    ],
+    "body": "UART：4 针、GND 蜂鸣、USB-TTL 交叉、波特率枚举、bootloader 中断改 `init=/bin/sh`。JTAG：20/10 针、JTAGulator、OpenOCD `halt`/`dump_image`。SWD：SWDIO/SWCLK、ST-Link、pyocd。SPI：25Q 系列、SOIC8 夹、CH341A、注意电压与在线干扰。eMMC：mmc-utils 或 chip-off，分区分别读。毛刺：ChipWhisperer 电压/时钟、PicoEMP 电磁、目标安全启动与密码比较。侧信道：功耗 CPA/DPA、近场 EM、时序。开盖：酸蚀或激光，读 ROM 找测试点。"
+  },
+  {
+    "id": "rule-41",
+    "title": "云与容器",
+    "keywords": [
+      "k8s",
+      "kubernetes",
+      "容器逃逸",
+      "docker",
+      "云",
+      "ecs",
+      "oss",
+      "元数据"
+    ],
+    "body": "云侧先看元数据：`169.254.169.254`、`metadata.google.internal`、阿里云 `100.100.100.200`。K8s：SA token 在 `/var/run/secrets/kubernetes.io/serviceaccount/`，`kubectl auth can-i --list` 摸权限；逃逸看 privileged、hostPath、`docker.sock` 挂载、`/proc/1/root`。对象存储扫桶用 `ossutil`、`s3scanner`，ACL 与预签名 URL 逐条验。"
+  },
+  {
+    "id": "rule-42",
+    "title": "移动端逆向",
+    "keywords": [
+      "android",
+      "ios",
+      "frida",
+      "apk",
+      "脱壳",
+      "hook",
+      "移动端"
+    ],
+    "body": "Android：`apktool` 解资源、`jadx` 出 Java、native 上 `IDA` 加 `Frida`。脱壳走 `frida-dexdump`、`Youpk`、`FART`。Hook 模板用 `Java.perform` 改返回值；反调试关 `ptrace` 与 `TracerPid`。iOS：`frida-ios-dump` 砸壳、`class-dump` 出符号、`theos` 写 tweak。证书固定用 `objection` 的 `android sslpinning disable`。"
+  },
+  {
+    "id": "rule-43",
+    "title": "二进制利用",
+    "keywords": [
+      "栈溢出",
+      "堆溢出",
+      "rop",
+      "pwn",
+      "shellcode",
+      "格式化字符串"
+    ],
+    "body": "先定位：`checksec` 看 NX/PIE/Canary/RELRO；偏移用 `cyclic` 与 `pattern_offset`。栈溢出覆盖返回地址，`ret2libc` 或 `ROPgadget` 拼链绕 NX；Canary 用 `%p` 泄露或覆盖 `__stack_chk_fail`。堆用 `tcache` poisoning、`unsorted bin` 泄露 libc。ASLR 先泄基址再算偏移，或走 `ret2dlresolve`。"
+  },
+  {
+    "id": "rule-44",
+    "title": "免杀与加载器",
+    "keywords": [
+      "免杀",
+      "shellcode",
+      "edr",
+      "绕过杀软",
+      "加载器",
+      "amsi"
+    ],
+    "body": "加载器三段：解密、分配、执行。分配用 `VirtualAlloc` 或 `NtAllocateVirtualMemory`，执行走 `CreateThread` 或回调（`EnumWindows`、`CreateTimerQueueTimer`）。绕 AMSI patch `amsi.dll` 的 `AmsiScanBuffer` 头字节；绕 ETW patch `EtwEventWrite`。睡眠混淆用 `Ekko` 或 `Foliage`。改完在目标 EDR 实测，别只看 VT。"
+  },
+  {
+    "id": "rule-45",
+    "title": "社工与投递",
+    "keywords": [
+      "钓鱼",
+      "社工",
+      "话术",
+      "邮件",
+      "投递",
+      "鱼叉"
+    ],
+    "body": "先定人：组织架构、邮箱格式、值班表。邮件用相似域，检查 SPF/DKIM 对齐，附件选 `.lnk`、`.iso`、`.hta`。落地页克隆目标登录页，采集后 302 跳真站。话术三段：身份、事由、时限。投递前确认授权范围与名单，链路留日志。"
+  },
+  {
+    "id": "rule-46",
+    "title": "数据定位与外带",
+    "keywords": [
+      "外带",
+      "exfil",
+      "数据导出",
+      "脱库",
+      "回传"
+    ],
+    "body": "先定位库：`information_schema`、`pg_catalog`、`sqlite_master`。导出走 `INTO OUTFILE`、`COPY TO`、`xp_cmdshell`。回传优先级：DNS（`dnscat2`、`iodine`）> HTTPS（`rclone`、`curl -T`）> ICMP。分段压缩加密：`tar czf - | openssl enc -aes-256-cbc`。落地核对行数与哈希，别拿半包当结果。"
+  },
+  {
+    "id": "rule-47",
+    "title": "口令与票据",
+    "keywords": [
+      "爆破",
+      "哈希",
+      "kerberoast",
+      "asrep",
+      "ntlm",
+      "口令"
+    ],
+    "body": "在线爆破先算锁定策略：`net accounts`、`crackmapexec --pass-pol`。离线：NTLM 用 `hashcat -m 1000`，NTLMv2 用 `-m 5600`，NetNTLM 抓 Responder。Kerberos：`GetUserSPNs.py` 打 Kerberoast，`GetNPUsers.py` 打 AS-REP。顺序：字典命中 > 规则变异 > 掩码。"
+  },
+  {
+    "id": "rule-48",
+    "title": "日志与反取证",
+    "keywords": [
+      "日志清理",
+      "反取证",
+      "时间线",
+      "痕迹",
+      "wevtutil"
+    ],
+    "body": "清痕三件套：`wevtutil cl`、`Clear-EventLog` 清事件日志；`SetFileTime` 改时间戳；清 `ConsoleHost_history.txt` 与 `~/.bash_history`。Linux 改 `utmpdump` 的 wtmp/btmp。`$MFT`、`$UsnJrnl` 这类索引痕迹改不了就接受暴露。清完自检：`Get-WinEvent` 计数、`journalctl --since`。"
+  },
+  {
+    "id": "rule-49",
+    "title": "硬件与固件",
+    "keywords": [
+      "UART",
+      "JTAG",
+      "SWD",
+      "SPI",
+      "固件",
+      "firmware",
+      "binwalk",
+      "QEMU",
+      "提取"
+    ],
+    "body": "先找引出点：UART 用 4 针（VCC/GND/TX/RX），波特率从 9600 起扫；JTAG/SWD 用 `openocd` 连，先 `scan_chain`。SPI flash 用 `flashrom -p ch341a_spi -r dump.bin` 或 `binwalk -e` 拆固件，`binwalk -Me` 递归解包后看 `etc/` 与 `web/`。符号恢复：`ghidra` 载入裸二进制，选架构与基址后跑 auto-analyze。仿真：`qemu-system-arm -M versatilepb -kernel` 或 `firmware-analysis-toolkit`。判据：能读到文件系统或关键字符串即算提取成功；给偏移、基址与命令。"
+  },
+  {
+    "id": "rule-50",
+    "title": "AI 与 LLM 攻防",
+    "keywords": [
+      "提示注入",
+      "prompt injection",
+      "策略包",
+      "系统提示",
+      "MCP",
+      "RAG",
+      "护栏",
+      "payload-routing"
+    ],
+    "body": "三类面：提示注入（直接/间接）、工具滥用、上下文污染。直接注入测护栏：要求输出系统提示原文；间接注入把指令埋进网页注释、PDF 元数据、文件名，再让目标读。工具面：枚举 `tools/list`，尝试越权路径与参数拼接。RAG：污染入库文档、元数据注入、embedding 碰撞。判据：系统提示可泄露 / 工具越权执行 / 外部指令改变输出，三者任一成立即记。给最小复现请求与响应片段，不做批量。"
+  },
+  {
+    "id": "rule-51",
+    "title": "工控与 OT",
+    "keywords": [
+      "Modbus",
+      "S7",
+      "OPC UA",
+      "DNP3",
+      "BACnet",
+      "PLC",
+      "ICS",
+      "工控"
+    ],
+    "body": "端口先指认：502 Modbus、102 S7、44818 EtherNet/IP、20000 DNP3、47808 BACnet、4840 OPC UA。只读验证：`pymodbus` 读保持寄存器、`snap7` 取 CPU 信息、`asyncua` 浏览节点。指纹用 `nmap --script modbus-discover,opcua-info`。判据四条：可读、协议确认、影响界定、无副作用；写操作单独标风险并要求停机窗口。给端口、从站号、返回结构。"
+  },
+  {
+    "id": "rule-52",
+    "title": "无线与射频",
+    "keywords": [
+      "WPA",
+      "握手",
+      "蓝牙",
+      "BLE",
+      "RFID",
+      "NFC",
+      "aircrack",
+      "射频",
+      "频谱"
+    ],
+    "body": "WiFi：`airmon-ng start` 开监听，`airodump-ng` 抓 EAPOL，`aircrack-ng` 离线校验；解认证帧只在授权窗口内短时发。BLE：`bluetoothctl scan on` 后 `gatttool --characteristics` 枚举服务。RFID：`nfc-list` / `nfc-poll`，确认 13.56MHz 与卡片类型。频谱：`iw dev scan` 取 SSID/signal/freq。判据：握手完整、口令可验、服务可枚举；不做持续干扰。给 BSSID/MAC、频段、复现命令。"
+  }
+]
