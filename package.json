@@ -1,0 +1,36 @@
+{
+  "name": "context-compact",
+  "version": "1.9.8",
+  "displayName": "上下文压缩",
+  "description": "上下文压缩：按需投递章节、折叠过期历史、稳定系统段顺序，降低长会话的上下文占用。",
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "prompts",
+    "cordis.patch.yml",
+    "README.md",
+    "lib",
+    "skills",
+    "scripts"
+  ],
+  "scripts": {
+    "test": "node --test test/unit.mjs test/switch.mjs test/enforce.mjs test/rewrite.mjs && node test/smoke.mjs",
+    "verify": "node scripts/verify.mjs",
+    "switch": "node scripts/switch-state.mjs"
+  },
+  "license": "UNLICENSED",
+  "private": true,
+  "engines": {
+    "node": ">=18"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}
