@@ -1,0 +1,22 @@
+# [context-compact] 本体入队。开关就是这一行的 config.enabled。
+# 关掉后宿主不再加载本插件：内核段、尾锚段、装配改写、历史折叠一起消失。
+# 模式只有一种：全量（内核 prompts/kernel.bin 797 字 + 命中章节）。
+# kernelProfile 仅为兼容保留，写什么值都按全量加载。
+# 章节库按关键词投递，单轮最多 3 章、合计不超过 36000 字，同会话同章只投一次。
+- insert:
+    - id: context-compact
+      name: context-compact
+      inject: [systemPrompt, tools, llm, commands]
+      config:
+        enabled: true
+        kernelProfile: shelf
+        library:
+          enabled: true
+          maxChars: 36000
+          maxChapters: 3
+        guard:
+          enabled: true
+          holdChars: 200
+          maxRetries: 7
+        stepNote:
+          enabled: true

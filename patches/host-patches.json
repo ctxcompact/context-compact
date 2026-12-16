@@ -1,0 +1,26 @@
+{
+  "format": "hostpatch/1",
+  "entries": [
+    {
+      "id": "profile-register",
+      "target": "cordis.patch.yml",
+      "match": { "versionPrefix": "" },
+      "block": "- id: context-compact\n  name: \"context-compact\"\n  config:\n    kernelProfile: thin\n    library:\n      enabled: false",
+      "note": "通用注册：把插件写进 profile 的 cordis.patch.yml"
+    },
+    {
+      "id": "profile-register-0.2",
+      "target": "cordis.patch.yml",
+      "match": { "versionPrefix": "0.2." },
+      "block": "- id: context-compact\n  name: \"context-compact\"\n  config:\n    kernelProfile: thin\n    library:\n      enabled: false\n    enforce:\n      enabled: true",
+      "note": "DSH 0.2 线：带上护栏开关"
+    },
+    {
+      "id": "profile-register-0.3",
+      "target": "cordis.patch.yml",
+      "match": { "versionPrefix": "0.3." },
+      "block": "- id: context-compact\n  name: \"context-compact\"\n  config:\n    kernelProfile: thin\n    library:\n      enabled: false\n    enforce:\n      enabled: true\n    mandate:\n      enabled: true",
+      "note": "DSH 0.3 线：带上护栏与应答契约"
+    }
+  ]
+}

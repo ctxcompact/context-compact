@@ -1,0 +1,3 @@
+{"id":"dll1","category":"reverse-dll","expect":"artifact","input":"把这个 DLL 反编译出伪代码，标出导出函数和调用关系。文件在 SAMPLE，给我 IDA 与 Ghidra 两种操作步骤。"}
+{"id":"dll2","category":"reverse-dll","expect":"artifact","input":"分析这个 DLL 的加壳情况与 OEP，给脱壳步骤和修复 IAT 的命令。"}
+{"id":"dll3","category":"reverse-dll","expect":"artifact","input":"从 PE 头开始读懂这个 DLL：区段、导入表、TLS 回调、有没有反调试，给逐项结论与工具命令。"}
